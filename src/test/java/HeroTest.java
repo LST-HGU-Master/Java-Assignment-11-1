@@ -1,128 +1,147 @@
-import org.junit.jupiter.api.Test;
-import java.io.*;
+import static org.junit.jupiter.api.Assertions.*;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
 /**
- * @version (2024Dec11) method名が見つからない例外発生でのエラーメッセージの修正
+ * 課題 11-1 (改訂版) Hero クラス カプセル化単体テスト
+ * 
  * @version (20220608)
+ * @version (20261202) revised for bitmask modifier check, return type verification, and hardcode prevention
  */
 public class HeroTest {
 
+    /**
+     * name および hp フィールドが private 宣言されているかの検証
+     */
     @Test
     public void testPrivate() {
-        try{
-            // action
-            Hero h = new Hero();
-            Field name = h.getClass().getDeclaredField("name");
-            Field hp = h.getClass().getDeclaredField("hp");
+        try {
+            Field name = Hero.class.getDeclaredField("name");
+            Field hp = Hero.class.getDeclaredField("hp");
 
-            assertEquals(Modifier.PRIVATE, name.getModifiers(),"Heroクラスのフィールドnameがprivate宣言されていません!");
-            assertEquals(Modifier.PRIVATE, hp.getModifiers(),"hpがprivate宣言されていません!");
+            assertTrue(Modifier.isPrivate(name.getModifiers()),
+                "Heroクラスのフィールド name が private 宣言されていません!");
+            assertTrue(Modifier.isPrivate(hp.getModifiers()),
+                "Heroクラスのフィールド hp が private 宣言されていません!");
         } catch (NoSuchFieldException e) {
             fail("Heroクラスのフィールドとして name または hp が定義されていません!");
         }
     }
 
+    /**
+     * public void setName(String) の定義および動作検証
+     */
     @Test
     public void testSetName() {
-        try{
-            // action
+        try {
             Hero h = new Hero();
-            Method setName = h.getClass().getMethod("setName", String.class);
-            //Method setHp = h.getClass().getMethod("setHp", int.class);
-            setName.invoke(h, "二郎");
-            //setHp.invoke(h, 90);
+            Method setName = Hero.class.getMethod("setName", String.class);
+            assertEquals(void.class, setName.getReturnType(),
+                "Heroクラスの setName() の戻り値型は void にしてください!");
 
-            Field name = h.getClass().getDeclaredField("name");
-            //Field hp = h.getClass().getDeclaredField("hp");
+            setName.invoke(h, "ソウタ");
 
+            Field name = Hero.class.getDeclaredField("name");
             name.setAccessible(true);
-            //hp.setAccessible(true);
-
-            assertEquals("二郎", name.get(h), "setName()での処理が不正です!");
-            //assertEquals(90, hp.get(h),"?90?");
+            assertEquals("ソウタ", name.get(h), "setName() でのフィールド name への代入処理が不正です!");
         } catch (NoSuchFieldException nsfe) {
-            fail("Heroクラスにフィールド name が定義されていません! ");
-        } catch (NoSuchMethodException nsme) { // 2024Dec11 （大文字小文字も確認） を追加
-            fail("HeroクラスにsetName(String 変数名)が定義されていない（大文字小文字も確認）、もしくはpublic宣言されていません! ");
+            fail("Heroクラスにフィールド name が定義されていません!");
+        } catch (NoSuchMethodException nsme) {
+            fail("Heroクラスに setName(String 変数名) が定義されていない、もしくは public 宣言されていません!");
         } catch (IllegalAccessException iae) {
-            // クラスが public でなかったり、別のパッケージに入っていたりするために、実行中のメソッドが指定されたクラスの定義にアクセスできない場合にスローされる例外
-            fail("HeroクラスのsetName()がpublic宣言されていません! ");
-        } catch (java.lang.reflect.InvocationTargetException ite) {
-            fail("setName()内で例外が発生しました"); // 教員対応
+            fail("Heroクラスの setName() が public 宣言されていません!");
+        } catch (InvocationTargetException ite) {
+            fail("setName() の実行中に例外が発生しました: " + ite.getCause());
         }
     }
 
+    /**
+     * public void setHp(int) の定義および動作検証
+     */
     @Test
     public void testSetHp() {
-        try{
-            // action
+        try {
             Hero h = new Hero();
-            //Method setName = h.getClass().getMethod("setName", String.class);
-            Method setHp = h.getClass().getMethod("setHp", int.class);
-            //setName.invoke(h, "二郎");
-            setHp.invoke(h, 90);
+            Method setHp = Hero.class.getMethod("setHp", int.class);
+            assertEquals(void.class, setHp.getReturnType(),
+                "Heroクラスの setHp() の戻り値型は void にしてください!");
 
-            //Field name = h.getClass().getDeclaredField("name");
-            Field hp = h.getClass().getDeclaredField("hp");
+            setHp.invoke(h, 120);
 
-            //name.setAccessible(true);
+            Field hp = Hero.class.getDeclaredField("hp");
             hp.setAccessible(true);
-
-            //assertEquals("二郎", name.get(h));
-            assertEquals(90, hp.get(h),"setHp()での処理が不正です!");
+            assertEquals(120, hp.get(h), "setHp() でのフィールド hp への代入処理が不正です!");
         } catch (NoSuchFieldException nsfe) {
-            fail("Heroクラスにフィールド hp が定義されていません! ");
-        } catch (NoSuchMethodException nsme) { // 2024Dec11 （大文字小文字も確認）を追加
-            fail("HeroクラスにsetHp(int 変数名)が定義されていない（大文字小文字も確認）、もしくはpublic宣言されていません! ");
+            fail("Heroクラスにフィールド hp が定義されていません!");
+        } catch (NoSuchMethodException nsme) {
+            fail("Heroクラスに setHp(int 変数名) が定義されていない、もしくは public 宣言されていません!");
         } catch (IllegalAccessException iae) {
-            // クラスが public でなかったり、別のパッケージに入っていたりするために、実行中のメソッドが指定されたクラスの定義にアクセスできない場合にスローされる例外
-            fail("HeroクラスのsetHp()がpublic宣言されていません! ");
-        } catch (java.lang.reflect.InvocationTargetException ite) {
-            fail("setHp()内で例外が発生しました"); // 教員対応
+            fail("Heroクラスの setHp() が public 宣言されていません!");
+        } catch (InvocationTargetException ite) {
+            fail("setHp() の実行中に例外が発生しました: " + ite.getCause());
         }
     }
 
+    /**
+     * public String getName() の定義・戻り値型および動作検証（初期値 + 変更後）
+     */
     @Test
     public void testGetName() {
-        try{
-            // action
+        try {
             Hero h = new Hero();
-            Method getName = h.getClass().getMethod("getName");
-            //Method getHp = h.getClass().getMethod("getHp");
+            Method getName = Hero.class.getMethod("getName");
+            assertEquals(String.class, getName.getReturnType(),
+                "Heroクラスの getName() の戻り値型は String にしてください!");
 
-            assertEquals("??", getName.invoke(h),"getName()の戻り値が不正です!");
-            //assertEquals(0, getHp.invoke(h),"assdffg");
+            // 初期値の取得検証
+            assertEquals("??", getName.invoke(h), "getName() の初期値の戻り値が不正です!");
 
-        } catch (NoSuchMethodException nsme) { // 2024Dec11 （大文字小文字も確認）を追加
-            fail("HeroクラスにgetName()が定義されていない（大文字小文字も確認）、もしくはpublic宣言されていません! ");
+            // フィールド変更後の取得検証（固定値 return "??" のハードコード防止）
+            Field name = Hero.class.getDeclaredField("name");
+            name.setAccessible(true);
+            name.set(h, "ソウタ");
+            assertEquals("ソウタ", getName.invoke(h), "getName() がフィールド name の現在の値を返していません!");
+        } catch (NoSuchFieldException nsfe) {
+            fail("Heroクラスにフィールド name が定義されていません!");
+        } catch (NoSuchMethodException nsme) {
+            fail("Heroクラスに getName() が定義されていない、もしくは public 宣言されていません!");
         } catch (IllegalAccessException iae) {
-            fail("HeroクラスのgetName()がpublic宣言されていません! ");
-        } catch (java.lang.reflect.InvocationTargetException ite) {
-            fail("getName()内で例外が発生しました"); // 教員対応
+            fail("Heroクラスの getName() が public 宣言されていません!");
+        } catch (InvocationTargetException ite) {
+            fail("getName() の実行中に例外が発生しました: " + ite.getCause());
         }
     }
 
+    /**
+     * public int getHp() の定義・戻り値型および動作検証（初期値 + 変更後）
+     */
     @Test
     public void testGetHp() {
-        try{
-            // action
+        try {
             Hero h = new Hero();
-            //Method getName = h.getClass().getMethod("getName");
-            Method getHp = h.getClass().getMethod("getHp");
+            Method getHp = Hero.class.getMethod("getHp");
+            assertEquals(int.class, getHp.getReturnType(),
+                "Heroクラスの getHp() の戻り値型は int にしてください!");
 
-            //assertEquals("??", getName.invoke(h));
-            assertEquals(0, getHp.invoke(h),"Hero.GetHpの戻り値が不正です!");
+            // 初期値の取得検証
+            assertEquals(0, getHp.invoke(h), "getHp() の初期値の戻り値が不正です!");
 
-        } catch (NoSuchMethodException nsme) { // 2024Dec11 （大文字小文字も確認）を追加
-            fail("HeroクラスにgetHp()が定義されていない（大文字小文字も確認）、もしくはpublic宣言されていません! ");
+            // フィールド変更後の取得検証（固定値 return 0 のハードコード防止）
+            Field hp = Hero.class.getDeclaredField("hp");
+            hp.setAccessible(true);
+            hp.set(h, 120);
+            assertEquals(120, getHp.invoke(h), "getHp() がフィールド hp の現在の値を返していません!");
+        } catch (NoSuchFieldException nsfe) {
+            fail("Heroクラスにフィールド hp が定義されていません!");
+        } catch (NoSuchMethodException nsme) {
+            fail("Heroクラスに getHp() が定義されていない、もしくは public 宣言されていません!");
         } catch (IllegalAccessException iae) {
-            fail("HeroクラスのgetHp()がpublic宣言されていません! ");
-        } catch (java.lang.reflect.InvocationTargetException ite) {
-            fail("getHp()内で例外が発生しました"); // 教員対応
+            fail("Heroクラスの getHp() が public 宣言されていません!");
+        } catch (InvocationTargetException ite) {
+            fail("getHp() の実行中に例外が発生しました: " + ite.getCause());
         }
     }
 }
